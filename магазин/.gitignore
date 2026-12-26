@@ -3,3 +3,12 @@ public/uploads/*
 !public/uploads/.gitkeep
 data/
 .env
+.env.*
+!.env.example
+*.log
+credentials.json
+*.pem
+*.key
+Thumbs.db
+Desktop.ini
+.DS_Store

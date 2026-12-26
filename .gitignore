@@ -3,38 +3,27 @@
 .env.*
 !.env.example
 ns-capital-crm-*.json
+credentials.json
+*.pem
+*.key
 
 # Зависимости и сборка
 node_modules/
 dist/
 
-# SQLite и резервные копии базы
+# Локальные базы, заказы, заявки и любые новые файлы данных
+**/data/
 *.sqlite
-*.sqlite-*
-*.sqlite.bak*
-
-# Локальные данные магазина и чата
-**/data/*.bak
-**/data/*.tmp
-**/data/.*.tmp
-**/data/server.lock
-**/data/store-journal.json
-**/data/store-journal.json.broken
-**/data/orders.json
-**/data/products.json
-**/data/order-inbox.jsonl
-**/data/chat-leads.jsonl
-**/data/chat-leads-inbox.txt
-**/data/НОВЫЕ-ЗАКАЗЫ.txt
-**/data/sqlite-migrated.json
-**/data/revoked-admin-tokens.json
-**/data/revoked-admin-tokens.guard.json
-**/data/revoked-admin-tokens.json.corrupt.*
-**/data/json-backup-before-sqlite/
+*.sqlite*
+*.log
 
 # Загруженные картинки товаров
 **/uploads/*
 !**/uploads/.gitkeep
+**/public/uploads/*
+!**/public/uploads/.gitkeep
 
-# Логи
-*.log
+# Системные файлы
+Thumbs.db
+Desktop.ini
+.DS_Store
