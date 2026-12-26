@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Магазин — NS Capital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="/shop.html">NS Capital</a>
+    <nav class="nav">
+      <a class="is-active" href="/shop.html">Магазин</a>
+      <a href="/admin.html">Админка</a>
+      <a href="https://wa.me/77777700915" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <h1 class="page-title">Магазин</h1>
+    <p class="page-lede">Товары, которые вы добавляете в админке, появляются здесь автоматически.</p>
+    <div id="products" class="products-grid"></div>
+    <p id="empty" class="empty-state hidden">Пока нет товаров. Добавьте первый товар в админке.</p>
+  </main>
+
+  <script>
+    const productsEl = document.getElementById("products");
+    const emptyEl = document.getElementById("empty");
+
+    function formatPrice(value) {
+      return new Intl.NumberFormat("ru-RU").format(Number(value) || 0) + " ₸";
+    }
+
+    async function loadProducts() {
+      try {
+        const res = await fetch("/api/products");
+        const products = await res.json();
+
+        if (!products.length) {
+          productsEl.innerHTML = "";
+          emptyEl.classList.remove("hidden");
+          return;
+        }
+
+        emptyEl.classList.add("hidden");
+        productsEl.innerHTML = products
+          .map((product) => {
+            const image = product.image
+              ? `<img src="${product.image}" alt="${product.name}" />`
+              : `<div class="product-thumb empty">Нет фото</div>`;
+
+            return `
+              <article class="product-card">
+                ${image}
+                <div class="product-body">
+                  <h3>${product.name}</h3>
+                  <div class="price">${formatPrice(product.price)}</div>
+                  <p>${product.description || ""}</p>
+                  <a class="btn" href="https://wa.me/77777700915?text=${encodeURIComponent("Здравствуйте! Хочу заказать: " + product.name)}" target="_blank" rel="noopener noreferrer">Заказать</a>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      } catch (error) {
+        emptyEl.textContent = "Не удалось загрузить товары. Запустите магазин через файл «Запустить магазин.bat».";
+        emptyEl.classList.remove("hidden");
+      }
+    }
+
+    loadProducts();
+  </script>
+</body>
+</html>

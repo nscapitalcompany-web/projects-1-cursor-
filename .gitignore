@@ -1,0 +1,40 @@
+# Секреты и локальные данные — не публиковать
+.env
+.env.*
+!.env.example
+ns-capital-crm-*.json
+
+# Зависимости и сборка
+node_modules/
+dist/
+
+# SQLite и резервные копии базы
+*.sqlite
+*.sqlite-*
+*.sqlite.bak*
+
+# Локальные данные магазина и чата
+**/data/*.bak
+**/data/*.tmp
+**/data/.*.tmp
+**/data/server.lock
+**/data/store-journal.json
+**/data/store-journal.json.broken
+**/data/orders.json
+**/data/products.json
+**/data/order-inbox.jsonl
+**/data/chat-leads.jsonl
+**/data/chat-leads-inbox.txt
+**/data/НОВЫЕ-ЗАКАЗЫ.txt
+**/data/sqlite-migrated.json
+**/data/revoked-admin-tokens.json
+**/data/revoked-admin-tokens.guard.json
+**/data/revoked-admin-tokens.json.corrupt.*
+**/data/json-backup-before-sqlite/
+
+# Загруженные картинки товаров
+**/uploads/*
+!**/uploads/.gitkeep
+
+# Логи
+*.log

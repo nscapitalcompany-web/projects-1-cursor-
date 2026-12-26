@@ -1,0 +1,23 @@
+name: ns-capital
+
+services:
+  shop:
+    build:
+      context: "./файл для лендинг2"
+      dockerfile: Dockerfile
+    image: ns-capital-shop
+    container_name: ns-capital-shop
+    restart: unless-stopped
+    init: true
+    env_file:
+      - "./файл для лендинг2/.env"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3000"
+      SQLITE_JOURNAL_MODE: "DELETE"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - "./файл для лендинг2/data:/app/data"
+      - "./файл для лендинг2/uploads:/app/uploads"
+      - "./файл для лендинг2/config:/app/config"

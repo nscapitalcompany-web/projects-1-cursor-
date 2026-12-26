@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Админка магазина — NS Capital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="/shop.html">NS Capital</a>
+    <nav class="nav">
+      <a href="/shop.html">Магазин</a>
+      <a class="is-active" href="/admin.html">Админка</a>
+      <button id="logoutBtn" class="btn btn-ghost hidden" type="button">Выйти</button>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section id="loginSection" class="login-box">
+      <h1 class="page-title">Вход в админку</h1>
+      <p class="page-lede">Введите пароль, чтобы добавлять и редактировать товары.</p>
+      <form id="loginForm">
+        <label>
+          <span>Пароль</span>
+          <input type="password" id="password" required autocomplete="current-password" />
+        </label>
+        <div style="margin-top: 1rem">
+          <button class="btn" type="submit">Войти</button>
+        </div>
+        <p id="loginMsg" class="msg"></p>
+        <p class="page-lede" style="margin-top: 1rem; font-size: 0.9rem">
+          Старый магазин отключён. Используйте админку основного сайта: http://localhost:3000/admin
+        </p>
+      </form>
+    </section>
+
+    <section id="adminSection" class="panel hidden">
+      <div>
+        <h1 class="page-title">Управление товарами</h1>
+        <p class="page-lede">Добавляйте товары — они сразу появятся на витрине магазина.</p>
+      </div>
+
+      <div class="form-card">
+        <h2 id="formTitle">Новый товар</h2>
+        <form id="productForm" class="form-grid" style="margin-top: 1rem">
+          <input type="hidden" id="productId" />
+          <label>
+            <span>Название</span>
+            <input type="text" id="name" required />
+          </label>
+          <label>
+            <span>Цена, ₸</span>
+            <input type="number" id="price" min="0" step="1" required />
+          </label>
+          <label class="full">
+            <span>Описание</span>
+            <textarea id="description" rows="4"></textarea>
+          </label>
+          <label class="full">
+            <span>Фото</span>
+            <input type="file" id="image" accept="image/*" />
+          </label>
+          <div class="full" style="display: flex; gap: 0.75rem; flex-wrap: wrap">
+            <button class="btn" type="submit">Сохранить</button>
+            <button class="btn btn-ghost hidden" id="cancelEdit" type="button">Отмена</button>
+          </div>
+        </form>
+        <p id="formMsg" class="msg"></p>
+      </div>
+
+      <div class="list-card">
+        <h2>Ваши товары</h2>
+        <div id="adminList" class="admin-list" style="margin-top: 1rem"></div>
+        <p id="adminEmpty" class="empty-state hidden">Товаров пока нет.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const TOKEN_KEY = "ns_shop_admin_token";
+    const loginSection = document.getElementById("loginSection");
+    const adminSection = document.getElementById("adminSection");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const loginForm = document.getElementById("loginForm");
+    const loginMsg = document.getElementById("loginMsg");
+    const productForm = document.getElementById("productForm");
+    const formMsg = document.getElementById("formMsg");
+    const formTitle = document.getElementById("formTitle");
+    const cancelEdit = document.getElementById("cancelEdit");
+    const adminList = document.getElementById("adminList");
+    const adminEmpty = document.getElementById("adminEmpty");
+    let productsCache = [];
+
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY) || "";
+    }
+
+    function setToken(token) {
+      localStorage.setItem(TOKEN_KEY, token);
+    }
+
+    function clearToken() {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+
+    function formatPrice(value) {
+      return new Intl.NumberFormat("ru-RU").format(Number(value) || 0) + " ₸";
+    }
+
+    function showAdmin(isLoggedIn) {
+      loginSection.classList.toggle("hidden", isLoggedIn);
+      adminSection.classList.toggle("hidden", !isLoggedIn);
+      logoutBtn.classList.toggle("hidden", !isLoggedIn);
+    }
+
+    function resetForm() {
+      productForm.reset();
+      document.getElementById("productId").value = "";
+      formTitle.textContent = "Новый товар";
+      cancelEdit.classList.add("hidden");
+      formMsg.textContent = "";
+    }
+
+    async function api(url, options = {}) {
+      const headers = Object.assign({}, options.headers || {});
+      const token = getToken();
+      if (token) headers["x-admin-token"] = token;
+
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Ошибка запроса");
+      return data;
+    }
+
+    async function loadAdminProducts() {
+      productsCache = await api("/api/admin/products");
+      if (!productsCache.length) {
+        adminList.innerHTML = "";
+        adminEmpty.classList.remove("hidden");
+        return;
+      }
+
+      adminEmpty.classList.add("hidden");
+      adminList.innerHTML = productsCache
+        .map((product) => {
+          const image = product.image
+            ? `<img src="${product.image}" alt="" />`
+            : `<div class="product-thumb empty">Нет фото</div>`;
+
+          return `
+            <article class="admin-item" data-id="${product.id}">
+              ${image}
+              <div>
+                <h3>${product.name}</h3>
+                <p>${formatPrice(product.price)}</p>
+                <p>${product.description || ""}</p>
+              </div>
+              <div class="admin-actions">
+                <button class="btn btn-ghost" data-edit="${product.id}" type="button">Изменить</button>
+                <button class="btn btn-danger" data-delete="${product.id}" type="button">Удалить</button>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      loginMsg.textContent = "";
+      loginMsg.className = "msg";
+
+      try {
+        const password = document.getElementById("password").value;
+        const data = await api("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        });
+        setToken(data.token);
+        showAdmin(true);
+        await loadAdminProducts();
+      } catch (error) {
+        loginMsg.textContent = error.message;
+        loginMsg.classList.add("error");
+      }
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      clearToken();
+      resetForm();
+      showAdmin(false);
+    });
+
+    cancelEdit.addEventListener("click", resetForm);
+
+    productForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      formMsg.textContent = "";
+      formMsg.className = "msg";
+
+      const id = document.getElementById("productId").value;
+      const formData = new FormData();
+      formData.append("name", document.getElementById("name").value);
+      formData.append("price", document.getElementById("price").value);
+      formData.append("description", document.getElementById("description").value);
+
+      const image = document.getElementById("image").files[0];
+      if (image) formData.append("image", image);
+
+      try {
+        if (id) {
+          await api(`/api/admin/products/${id}`, { method: "PUT", body: formData });
+          formMsg.textContent = "Товар обновлён";
+        } else {
+          await api("/api/admin/products", { method: "POST", body: formData });
+          formMsg.textContent = "Товар добавлен";
+        }
+        formMsg.classList.add("ok");
+        resetForm();
+        await loadAdminProducts();
+      } catch (error) {
+        formMsg.textContent = error.message;
+        formMsg.classList.add("error");
+      }
+    });
+
+    adminList.addEventListener("click", async (event) => {
+      const editBtn = event.target.closest("[data-edit]");
+      const deleteBtn = event.target.closest("[data-delete]");
+
+      if (editBtn) {
+        const product = productsCache.find((item) => item.id === editBtn.getAttribute("data-edit"));
+        if (!product) return;
+        document.getElementById("productId").value = product.id;
+        document.getElementById("name").value = product.name;
+        document.getElementById("price").value = product.price;
+        document.getElementById("description").value = product.description || "";
+        formTitle.textContent = "Редактирование товара";
+        cancelEdit.classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      if (deleteBtn) {
+        const id = deleteBtn.getAttribute("data-delete");
+        if (!confirm("Удалить этот товар?")) return;
+        try {
+          await api(`/api/admin/products/${id}`, { method: "DELETE" });
+          await loadAdminProducts();
+        } catch (error) {
+          alert(error.message);
+        }
+      }
+    });
+
+    (async function init() {
+      if (!getToken()) {
+        showAdmin(false);
+        return;
+      }
+      try {
+        await loadAdminProducts();
+        showAdmin(true);
+      } catch {
+        clearToken();
+        showAdmin(false);
+      }
+    })();
+  </script>
+</body>
+</html>
